@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LotteryBox</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f6;color:#17251e;font-family:Arial,sans-serif}
+header{background:#fff;padding:22px 18px;border-bottom:1px solid #e8ece9}
+h1{margin:0;font-size:26px}
+header p{color:#718078;margin:7px 0 0}
+main{max-width:650px;margin:auto;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center}
+select,button,input{font:inherit}
+select{padding:10px;border:1px solid #ddd;border-radius:10px;background:white}
+h2{font-size:19px;margin:24px 0 12px}
+.tabs{display:flex;gap:9px;margin:15px 0}
+button{border:0;border-radius:11px;padding:12px 16px;background:#e8eee9;color:#294c37;font-weight:bold}
+button.active,.primary{background:#16834d;color:white}
+button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ticket{background:white;border:1px solid #e6ebe7;border-radius:13px;padding:15px 8px;text-align:center}
+.number{font-size:20px;font-weight:bold;letter-spacing:1px}
+.status{font-size:12px;color:#16834d;margin-top:7px}
+.photo{width:100%;height:115px;object-fit:cover;border-radius:9px}
+.card{background:white;padding:17px;border-radius:15px;margin-top:16px}
+label{display:block;margin:12px 0 6px;font-size:14px}
+input{width:100%;padding:12px;border:1px solid #dce3de;border-radius:10px}
+footer{text-align:center;color:#849087;font-size:12px;padding:28px}
+.hidden{display:none!important}
+.small{font-size:13px;color:#718078}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div>
+   <h1>🎟️ LotteryBox</h1>
+   <p id="subtitle">Your ticket browsing platform</p>
+  </div>
+  <select id="language" onchange="render()">
+   <option value="en">English</option>
+   <option value="mm">မြန်မာ</option>
+  </select>
+ </div>
+</header>
+<main>
+ <h2 id="marketTitle">Choose lottery market</h2>
+ <div class="tabs">
+  <button class="active" id="th" onclick="market='th';render()">🇹🇭 Thailand</button>
+  <button id="mm" onclick="market='mm';render()">🇲🇲 Myanmar</button>
+ </div>
+
+ <h2 id="browseTitle">Browse tickets</h2>
+ <div class="tabs">
+  <button id="numbersBtn" class="active" onclick="view='numbers';render()">Numbers</button>
+  <button id="photosBtn" onclick="view='photos';render()">Photos</button>
+ </div>
+ <div id="list" class="grid"></div>
+
+ <div class="card">
+  <h2 id="adminTitle">Admin inventory demo</h2>
+  <p class="small" id="adminInfo">Add sample inventory to preview the interface.</p>
+  <label id="numberLabel">Ticket number</label>
+  <input id="ticketNumber" placeholder="Enter number">
+  <label id="priceLabel">Display price</label>
+  <input id="ticketPrice" placeholder="Example: 100 THB">
+  <label id="photoLabel">Ticket photo (optional)</label>
+  <input id="ticketPhoto" type="file" accept="image/*">
+  <button class="primary" style="width:100%;margin-top:15px" onclick="addTicket()" id="addBtn">Add demo ticket</button>
+  <p class="small" id="notice">Demo only. Entries are stored in this browser, not shared with other users.</p>
+ </div>
+</main>
+<footer>LotteryBox · English & Burmese</footer>
+
+<script>
+let market='th',view='numbers';
+let tickets=[
+ {number:'123456',price:'100 THB',market:'th'},
+ {number:'234567',price:'100 THB',market:'th'},
+ {number:'456789',price:'100 THB',market:'th'},
+ {number:'567890',price:'100 MMK',market:'mm'},
+ {number:'678901',price:'100 MMK',market:'mm'},
+ {number:'789012',price:'100 MMK',market:'mm'}
+];
+
+const words={
+ en:{
+ subtitle:'Your ticket browsing platform',
+ market:'Choose lottery market',browse:'Browse tickets',
+ numbers:'Numbers',photos:'Photos',admin:'Admin inventory demo',
+ info:'Add sample inventory to preview the interface.',
+ number:'Ticket number',price:'Display price',photo:'Ticket photo (optional)',
+ add:'Add demo ticket',available:'Available',
+ notice:'Demo only. Entries are stored in this browser, not shared with other users.',
+ empty:'No sample tickets yet.'
+ },
+ mm:{
+ subtitle:'သင့်ထီလက်မှတ်များကို ကြည့်ရှုရန်',
+ market:'ထီအမျိုးအစား ရွေးချယ်ပါ',browse:'ထီလက်မှတ်များ',
+ numbers:'နံပါတ်များ',photos:'ဓာတ်ပုံများ',admin:'စီမံခန့်ခွဲမှု နမူနာ',
+ info:'နမူနာထီလက်မှတ်များ ထည့်သွင်းကြည့်ရှုပါ။',
+ number:'ထီနံပါတ်',price:'ဖော်ပြမည့်ဈေးနှုန်း',photo:'ထီလက်မှတ်ဓာတ်ပုံ (မဖြစ်မနေမဟုတ်ပါ)',
+ add:'နမူနာထည့်ရန်',available:'ရရှိနိုင်သည်',
+ notice:'စမ်းသပ်ရန်သာဖြစ်သည်။ ဤဖုန်း၏ Browser တွင်သာ သိမ်းဆည်းထားသည်။',
+ empty:'နမူနာလက်မှတ် မရှိသေးပါ။'
+ }
+};
+
+function render(){
+ const w=words[document.getElementById('language').value];
+ document.getElementById('subtitle').textContent=w.subtitle;
+ document.getElementById('marketTitle').textContent=w.market;
+ document.getElementById('browseTitle').textContent=w.browse;
+ document.getElementById('adminTitle').textContent=w.admin;
+ document.getElementById('adminInfo').textContent=w.info;
+ document.getElementById('numberLabel').textContent=w.number;
+ document.getElementById('priceLabel').textContent=w.price;
+ document.getElementById('photoLabel').textContent=w.photo;
+ document.getElementById('addBtn').textContent=w.add;
+ document.getElementById('notice').textContent=w.notice;
+ document.getElementById('numbersBtn').textContent=w.numbers;
+ document.getElementById('photosBtn').textContent=w.photos;
+
+ document.getElementById('th').classList.toggle('active',market==='th');
+ document.getElementById('mm').classList.toggle('active',market==='mm');
+ document.getElementById('numbersBtn').classList.toggle('active',view==='numbers');
+ document.getElementById('photosBtn').classList.toggle('active',view==='photos');
+
+ const list=document.getElementById('list');
+ list.innerHTML='';
+ const filtered=tickets.filter(t=>t.market===market);
+
+ if(!filtered.length){
+  list.innerHTML='<p>'+w.empty+'</p>';
+  return;
+ }
+ filtered.forEach(t=>{
+  const card=document.createElement('div');
+  card.className='ticket';
+  if(view==='photos' && t.photo){
+   const img=document.createElement('img');
+   img.src=t.photo;
+   img.className='photo';
+   card.appendChild(img);
+  }else if(view==='photos'){
+   card.innerHTML='<div style="font-size:36px">🎟️</div>';
+  }
+  const n=document.createElement('div');
+  n.className='number';
+  n.textContent=t.number;
+  const p=document.createElement('div');
+  p.textContent=t.price;
+  const s=document.createElement('div');
+  s.className='status';
+  s.textContent='● '+w.available;
+  card.append(n,p,s);
+  list.appendChild(card);
+ });
+}
+
+function addTicket(){
+ const number=document.getElementById('ticketNumber').value.trim();
+ const price=document.getElementById('ticketPrice').value.trim();
+ const file=document.getElementById('ticketPhoto').files[0];
+ if(!number||!price){alert('Enter a number and price');return}
+ if(tickets.some(t=>t.number===number&&t.market===market)){
+  alert('This number is already listed in this demo.');
+  return;
+ }
+ function save(photo){
+  tickets.push({number,price,market,photo});
+  document.getElementById('ticketNumber').value='';
+  document.getElementById('ticketPrice').value='';
+  document.getElementById('ticketPhoto').value='';
+  view=photo?'photos':'numbers';
+  render();
+ }
+ if(file){
+  const reader=new FileReader();
+  reader.onload=()=>save(reader.result);
+  reader.readAsDataURL(file);
+ }else save(null);
+}
+render();
+</script>
+</body>
+</html>
