@@ -199,10 +199,10 @@ async function renderTickets(){
 
   if(view==='photos'){
    if(t.photo_url){
-    const {data}=await db.storage.from(BUCKET).createSignedUrl(t.photo_url,3600);
-    if(data?.signedUrl){
+    const {data}=db.storage.from(BUCKET).getPublicUrl(t.photo_url);
+    if(data?.publicUrl){
      const img=document.createElement('img');
-     img.src=data.signedUrl;
+     img.src=data.publicUrl;
      img.className='photo';
      img.alt='Lottery ticket';
      card.appendChild(img);
