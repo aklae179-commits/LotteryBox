@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LotteryBox</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f7f6;color:#17251e;font-family:Arial,sans-serif}
@@ -12,25 +13,28 @@ header{background:#fff;padding:22px 18px;border-bottom:1px solid #e8ece9}
 h1{margin:0;font-size:26px}
 header p{color:#718078;margin:7px 0 0}
 main{max-width:650px;margin:auto;padding:18px}
-.top{display:flex;justify-content:space-between;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 select,button,input{font:inherit}
 select{padding:10px;border:1px solid #ddd;border-radius:10px;background:white}
 h2{font-size:19px;margin:24px 0 12px}
-.tabs{display:flex;gap:9px;margin:15px 0}
+.tabs{display:flex;gap:9px;margin:15px 0;flex-wrap:wrap}
 button{border:0;border-radius:11px;padding:12px 16px;background:#e8eee9;color:#294c37;font-weight:bold}
 button.active,.primary{background:#16834d;color:white}
 button:disabled{opacity:.4}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.ticket{background:white;border:1px solid #e6ebe7;border-radius:13px;padding:15px 8px;text-align:center}
-.number{font-size:20px;font-weight:bold;letter-spacing:1px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ticket{background:white;border:1px solid #e6ebe7;border-radius:13px;padding:12px;text-align:center;min-width:0}
+.number{font-size:20px;font-weight:bold;letter-spacing:1px;overflow-wrap:anywhere}
 .status{font-size:12px;color:#16834d;margin-top:7px}
-.photo{width:100%;height:115px;object-fit:cover;border-radius:9px}
+.photo{width:100%;height:145px;object-fit:cover;border-radius:9px}
 .card{background:white;padding:17px;border-radius:15px;margin-top:16px}
 label{display:block;margin:12px 0 6px;font-size:14px}
 input{width:100%;padding:12px;border:1px solid #dce3de;border-radius:10px}
 footer{text-align:center;color:#849087;font-size:12px;padding:28px}
 .hidden{display:none!important}
 .small{font-size:13px;color:#718078}
+.full{width:100%;margin-top:12px}
+.ticket button{padding:8px;margin-top:9px}
+#message{padding:10px;border-radius:9px;background:#eef5ef;margin-top:12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -40,151 +44,359 @@ footer{text-align:center;color:#849087;font-size:12px;padding:28px}
    <h1>🎟️ LotteryBox</h1>
    <p id="subtitle">Your ticket browsing platform</p>
   </div>
-  <select id="language" onchange="render()">
+  <select id="language">
    <option value="en">English</option>
    <option value="mm">မြန်မာ</option>
   </select>
  </div>
 </header>
+
 <main>
  <h2 id="marketTitle">Choose lottery market</h2>
  <div class="tabs">
-  <button class="active" id="th" onclick="market='th';render()">🇹🇭 Thailand</button>
-  <button id="mm" onclick="market='mm';render()">🇲🇲 Myanmar</button>
+  <button class="active" id="th">🇹🇭 Thailand</button>
+  <button id="mm">🇲🇲 Myanmar</button>
  </div>
 
  <h2 id="browseTitle">Browse tickets</h2>
  <div class="tabs">
-  <button id="numbersBtn" class="active" onclick="view='numbers';render()">Numbers</button>
-  <button id="photosBtn" onclick="view='photos';render()">Photos</button>
+  <button class="active" id="numbersBtn">Numbers</button>
+  <button id="photosBtn">Photos</button>
  </div>
  <div id="list" class="grid"></div>
+ <p id="message" class="hidden"></p>
 
- <div class="card">
-  <h2 id="adminTitle">Admin inventory demo</h2>
-  <p class="small" id="adminInfo">Add sample inventory to preview the interface.</p>
-  <label id="numberLabel">Ticket number</label>
-  <input id="ticketNumber" placeholder="Enter number">
-  <label id="priceLabel">Display price</label>
-  <input id="ticketPrice" placeholder="Example: 100 THB">
-  <label id="photoLabel">Ticket photo (optional)</label>
-  <input id="ticketPhoto" type="file" accept="image/*">
-  <button class="primary" style="width:100%;margin-top:15px" onclick="addTicket()" id="addBtn">Add demo ticket</button>
-  <p class="small" id="notice">Demo only. Entries are stored in this browser, not shared with other users.</p>
- </div>
+ <section class="card" id="loginCard">
+  <h2>Admin login / အက်ဒမင်ဝင်ရန်</h2>
+  <p class="small">Authorized LotteryBox administrators only.</p>
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="username" placeholder="Admin email">
+  <label>Password</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+  <button class="primary full" id="loginBtn">Login / ဝင်ရန်</button>
+ </section>
+
+ <section class="card hidden" id="adminCard">
+  <div class="top">
+   <h2>Admin dashboard</h2>
+   <button id="logoutBtn">Logout</button>
+  </div>
+  <p class="small" id="adminRole"></p>
+  <label>Ticket number / ထီနံပါတ်</label>
+  <input id="ticketNumber" placeholder="Enter ticket number">
+  <label>Price / ဈေးနှုန်း</label>
+  <input id="ticketPrice" type="number" min="0" step="0.01" placeholder="Enter price">
+  <label>Draw date / မဲဖွင့်ရက်</label>
+  <input id="drawDate" type="date">
+  <label>Ticket photo / ဓာတ်ပုံ</label>
+  <input id="ticketPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+  <button class="primary full" id="addBtn">Add ticket / ထည့်ရန်</button>
+  <p class="small">Market and currency are selected above. Only authorized admins can manage inventory.</p>
+ </section>
 </main>
 <footer>LotteryBox · English & Burmese</footer>
 
 <script>
-let market='th',view='numbers';
-let tickets=[
- {number:'123456',price:'100 THB',market:'th'},
- {number:'234567',price:'100 THB',market:'th'},
- {number:'456789',price:'100 THB',market:'th'},
- {number:'567890',price:'100 MMK',market:'mm'},
- {number:'678901',price:'100 MMK',market:'mm'},
- {number:'789012',price:'100 MMK',market:'mm'}
-];
+const SUPABASE_URL = 'https://znvxtrobuqxmhcqzhjpy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_lz3ENwhC62MczWC4IRMF-g_YVex07D0';
+const BUCKET = 'ticket-photos';
 
-const words={
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let market = 'th';
+let view = 'numbers';
+let currentRole = null;
+let tickets = [];
+
+const words = {
  en:{
- subtitle:'Your ticket browsing platform',
- market:'Choose lottery market',browse:'Browse tickets',
- numbers:'Numbers',photos:'Photos',admin:'Admin inventory demo',
- info:'Add sample inventory to preview the interface.',
- number:'Ticket number',price:'Display price',photo:'Ticket photo (optional)',
- add:'Add demo ticket',available:'Available',
- notice:'Demo only. Entries are stored in this browser, not shared with other users.',
- empty:'No sample tickets yet.'
+  subtitle:'Your ticket browsing platform',
+  market:'Choose lottery market',browse:'Browse tickets',
+  numbers:'Numbers',photos:'Photos',available:'Available',
+  empty:'No available tickets yet.',
+  loading:'Loading tickets...',error:'Could not load tickets.',
+  loginError:'Login failed. Check your email and password.',
+  notAdmin:'This account is not an authorized admin.',
+  added:'Ticket added successfully.',
+  deleted:'Ticket deleted.',
+  numberRequired:'Enter a ticket number and price.',
+  photoError:'Photo upload failed.',
+  addError:'Could not add ticket.',
+  deleteConfirm:'Delete this ticket?',
+  roleOwner:'Owner',roleAdmin:'Administrator'
  },
  mm:{
- subtitle:'သင့်ထီလက်မှတ်များကို ကြည့်ရှုရန်',
- market:'ထီအမျိုးအစား ရွေးချယ်ပါ',browse:'ထီလက်မှတ်များ',
- numbers:'နံပါတ်များ',photos:'ဓာတ်ပုံများ',admin:'စီမံခန့်ခွဲမှု နမူနာ',
- info:'နမူနာထီလက်မှတ်များ ထည့်သွင်းကြည့်ရှုပါ။',
- number:'ထီနံပါတ်',price:'ဖော်ပြမည့်ဈေးနှုန်း',photo:'ထီလက်မှတ်ဓာတ်ပုံ (မဖြစ်မနေမဟုတ်ပါ)',
- add:'နမူနာထည့်ရန်',available:'ရရှိနိုင်သည်',
- notice:'စမ်းသပ်ရန်သာဖြစ်သည်။ ဤဖုန်း၏ Browser တွင်သာ သိမ်းဆည်းထားသည်။',
- empty:'နမူနာလက်မှတ် မရှိသေးပါ။'
+  subtitle:'သင့်ထီလက်မှတ်များကို ကြည့်ရှုရန်',
+  market:'ထီအမျိုးအစား ရွေးချယ်ပါ',browse:'ထီလက်မှတ်များ',
+  numbers:'နံပါတ်များ',photos:'ဓာတ်ပုံများ',
+  available:'ရရှိနိုင်သည်',
+  empty:'ရရှိနိုင်သော လက်မှတ်မရှိသေးပါ။',
+  loading:'လက်မှတ်များ ရယူနေသည်...',
+  error:'လက်မှတ်များ ရယူ၍မရပါ။',
+  loginError:'အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားနေပါသည်။',
+  notAdmin:'ဤအကောင့်တွင် အက်ဒမင်ခွင့်ပြုချက် မရှိပါ။',
+  added:'လက်မှတ် ထည့်ပြီးပါပြီ။',
+  deleted:'လက်မှတ် ဖျက်ပြီးပါပြီ။',
+  numberRequired:'ထီနံပါတ်နှင့် ဈေးနှုန်း ထည့်ပါ။',
+  photoError:'ဓာတ်ပုံ တင်၍မရပါ။',
+  addError:'လက်မှတ် ထည့်၍မရပါ။',
+  deleteConfirm:'ဤလက်မှတ်ကို ဖျက်မလား။',
+  roleOwner:'ပိုင်ရှင်',roleAdmin:'အက်ဒမင်'
  }
 };
 
-function render(){
- const w=words[document.getElementById('language').value];
- document.getElementById('subtitle').textContent=w.subtitle;
- document.getElementById('marketTitle').textContent=w.market;
- document.getElementById('browseTitle').textContent=w.browse;
- document.getElementById('adminTitle').textContent=w.admin;
- document.getElementById('adminInfo').textContent=w.info;
- document.getElementById('numberLabel').textContent=w.number;
- document.getElementById('priceLabel').textContent=w.price;
- document.getElementById('photoLabel').textContent=w.photo;
- document.getElementById('addBtn').textContent=w.add;
- document.getElementById('notice').textContent=w.notice;
- document.getElementById('numbersBtn').textContent=w.numbers;
- document.getElementById('photosBtn').textContent=w.photos;
+const $ = id => document.getElementById(id);
+const lang = () => words[$('language').value];
 
- document.getElementById('th').classList.toggle('active',market==='th');
- document.getElementById('mm').classList.toggle('active',market==='mm');
- document.getElementById('numbersBtn').classList.toggle('active',view==='numbers');
- document.getElementById('photosBtn').classList.toggle('active',view==='photos');
+function message(text){
+ $('message').textContent = text;
+ $('message').classList.remove('hidden');
+}
+function clearMessage(){
+ $('message').classList.add('hidden');
+}
 
- const list=document.getElementById('list');
- list.innerHTML='';
- const filtered=tickets.filter(t=>t.market===market);
+function renderButtons(){
+ $('th').classList.toggle('active',market==='th');
+ $('mm').classList.toggle('active',market==='mm');
+ $('numbersBtn').classList.toggle('active',view==='numbers');
+ $('photosBtn').classList.toggle('active',view==='photos');
+ $('subtitle').textContent=lang().subtitle;
+ $('marketTitle').textContent=lang().market;
+ $('browseTitle').textContent=lang().browse;
+ $('numbersBtn').textContent=lang().numbers;
+ $('photosBtn').textContent=lang().photos;
+}
 
- if(!filtered.length){
-  list.innerHTML='<p>'+w.empty+'</p>';
+async function loadTickets(){
+ clearMessage();
+ $('list').innerHTML='<p>'+lang().loading+'</p>';
+ const {data,error}=await db.from('tickets')
+  .select('id,market,ticket_number,price,currency,draw_date,photo_url,status,display_type')
+  .eq('status','AVAILABLE')
+  .eq('market',market==='th'?'THAILAND':'MYANMAR')
+  .order('created_at',{ascending:false});
+
+ if(error){
+  $('list').innerHTML='';
+  message(lang().error+' '+error.message);
   return;
  }
- filtered.forEach(t=>{
+ tickets=data||[];
+ await renderTickets();
+}
+
+async function renderTickets(){
+ $('list').innerHTML='';
+ if(!tickets.length){
+  $('list').innerHTML='<p>'+lang().empty+'</p>';
+  return;
+ }
+
+ for(const t of tickets){
   const card=document.createElement('div');
   card.className='ticket';
-  if(view==='photos' && t.photo){
-   const img=document.createElement('img');
-   img.src=t.photo;
-   img.className='photo';
-   card.appendChild(img);
-  }else if(view==='photos'){
-   card.innerHTML='<div style="font-size:36px">🎟️</div>';
+
+  if(view==='photos'){
+   if(t.photo_url){
+    const {data}=await db.storage.from(BUCKET).createSignedUrl(t.photo_url,3600);
+    if(data?.signedUrl){
+     const img=document.createElement('img');
+     img.src=data.signedUrl;
+     img.className='photo';
+     img.alt='Lottery ticket';
+     card.appendChild(img);
+    }else{
+     const placeholder=document.createElement('div');
+     placeholder.textContent='🎟️';
+     placeholder.style.fontSize='36px';
+     card.appendChild(placeholder);
+    }
+   }else{
+    const placeholder=document.createElement('div');
+    placeholder.textContent='🎟️';
+    placeholder.style.fontSize='36px';
+    card.appendChild(placeholder);
+   }
   }
+
   const n=document.createElement('div');
   n.className='number';
-  n.textContent=t.number;
+  n.textContent=t.ticket_number;
+
   const p=document.createElement('div');
-  p.textContent=t.price;
+  p.textContent=Number(t.price).toLocaleString()+' '+t.currency;
+
   const s=document.createElement('div');
   s.className='status';
-  s.textContent='● '+w.available;
+  s.textContent='● '+lang().available;
+
   card.append(n,p,s);
-  list.appendChild(card);
- });
+
+  if(currentRole==='owner'||currentRole==='admin'){
+   const del=document.createElement('button');
+   del.textContent='Delete';
+   del.addEventListener('click',()=>deleteTicket(t));
+   card.appendChild(del);
+  }
+  $('list').appendChild(card);
+ }
 }
 
-function addTicket(){
- const number=document.getElementById('ticketNumber').value.trim();
- const price=document.getElementById('ticketPrice').value.trim();
- const file=document.getElementById('ticketPhoto').files[0];
- if(!number||!price){alert('Enter a number and price');return}
- if(tickets.some(t=>t.number===number&&t.market===market)){
-  alert('This number is already listed in this demo.');
+async function checkSession(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){
+  currentRole=null;
+  $('loginCard').classList.remove('hidden');
+  $('adminCard').classList.add('hidden');
+  await loadTickets();
   return;
  }
- function save(photo){
-  tickets.push({number,price,market,photo});
-  document.getElementById('ticketNumber').value='';
-  document.getElementById('ticketPrice').value='';
-  document.getElementById('ticketPhoto').value='';
-  view=photo?'photos':'numbers';
-  render();
- }
- if(file){
-  const reader=new FileReader();
-  reader.onload=()=>save(reader.result);
-  reader.readAsDataURL(file);
- }else save(null);
+ await checkAdmin(session.user.id);
 }
-render();
+
+async function checkAdmin(userId){
+ const {data,error}=await db.from('admins')
+  .select('role')
+  .eq('user_id',userId)
+  .maybeSingle();
+
+ if(error||!data){
+  await db.auth.signOut();
+  currentRole=null;
+  $('loginCard').classList.remove('hidden');
+  $('adminCard').classList.add('hidden');
+  message(lang().notAdmin);
+  await loadTickets();
+  return;
+ }
+
+ currentRole=data.role;
+ $('loginCard').classList.add('hidden');
+ $('adminCard').classList.remove('hidden');
+ $('adminRole').textContent='Signed in as: '+(currentRole==='owner'?lang().roleOwner:lang().roleAdmin);
+ await loadTickets();
+}
+
+async function login(){
+ clearMessage();
+ $('loginBtn').disabled=true;
+ const {data,error}=await db.auth.signInWithPassword({
+  email:$('email').value.trim(),
+  password:$('password').value
+ });
+ $('loginBtn').disabled=false;
+
+ if(error){
+  message(lang().loginError);
+  return;
+ }
+ await checkAdmin(data.user.id);
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentRole=null;
+ $('loginCard').classList.remove('hidden');
+ $('adminCard').classList.add('hidden');
+ await loadTickets();
+}
+
+async function addTicket(){
+ clearMessage();
+ if(!currentRole){
+  message(lang().notAdmin);
+  return;
+ }
+
+ const number=$('ticketNumber').value.trim();
+ const price=Number($('ticketPrice').value);
+ const file=$('ticketPhoto').files[0];
+
+ if(!number||$('ticketPrice').value===''||!Number.isFinite(price)||price<0){
+  message(lang().numberRequired);
+  return;
+ }
+ if(file && !['image/jpeg','image/png','image/webp'].includes(file.type)){
+  message('Use JPG, PNG or WEBP images only.');
+  return;
+ }
+ if(file && file.size>5*1024*1024){
+  message('Photo must be 5 MB or smaller.');
+  return;
+ }
+
+ $('addBtn').disabled=true;
+ let photoPath=null;
+
+ if(file){
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  photoPath=crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await db.storage.from(BUCKET)
+   .upload(photoPath,file,{contentType:file.type,upsert:false});
+  if(uploadError){
+   $('addBtn').disabled=false;
+   message(lang().photoError+' '+uploadError.message);
+   return;
+  }
+ }
+
+ const {error}=await db.from('tickets').insert({
+  market:market==='th'?'THAILAND':'MYANMAR',
+  ticket_number:number,
+  price:price,
+  currency:market==='th'?'THB':'MMK',
+  draw_date:$('drawDate').value||null,
+  photo_url:photoPath,
+  display_type:photoPath?'PHOTO':'NUMBER',
+  status:'AVAILABLE'
+ });
+
+ $('addBtn').disabled=false;
+
+ if(error){
+  if(photoPath){
+   await db.storage.from(BUCKET).remove([photoPath]);
+  }
+  message(lang().addError+' '+error.message);
+  return;
+ }
+
+ $('ticketNumber').value='';
+ $('ticketPrice').value='';
+ $('drawDate').value='';
+ $('ticketPhoto').value='';
+ message(lang().added);
+ await loadTickets();
+}
+
+async function deleteTicket(ticket){
+ if(!confirm(lang().deleteConfirm))return;
+
+ const {error}=await db.from('tickets').delete().eq('id',ticket.id);
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ if(ticket.photo_url){
+  await db.storage.from(BUCKET).remove([ticket.photo_url]);
+ }
+ message(lang().deleted);
+ await loadTickets();
+}
+
+$('th').addEventListener('click',()=>{market='th';renderButtons();loadTickets()});
+$('mm').addEventListener('click',()=>{market='mm';renderButtons();loadTickets()});
+$('numbersBtn').addEventListener('click',()=>{view='numbers';renderButtons();renderTickets()});
+$('photosBtn').addEventListener('click',()=>{view='photos';renderButtons();renderTickets()});
+$('language').addEventListener('change',()=>{renderButtons();renderTickets()});
+$('loginBtn').addEventListener('click',login);
+$('logoutBtn').addEventListener('click',logout);
+$('addBtn').addEventListener('click',addTicket);
+
+renderButtons();
+checkSession();
 </script>
 </body>
 </html>
