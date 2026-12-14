@@ -395,27 +395,6 @@ $('language').addEventListener('change',()=>{renderButtons();renderTickets()});
 $('loginBtn').addEventListener('click',login);
 $('logoutBtn').addEventListener('click',logout);
 $('addBtn').addEventListener('click',
-$('testTelegramBtn').addEventListener('click', async () => {
-  const btn = $('testTelegramBtn');
-  btn.disabled = true;
-  btn.textContent = 'Sending...';
-
-  try {
-    const { data, error } = await db.functions.invoke(
-      'lottery-inquiry',
-      { body: {} }
-    );
-
-    if (error) throw error;
-
-    message('Telegram test notification sent successfully!');
-  } catch (error) {
-    message('Telegram test failed: ' + error.message);
-  }
-
-  btn.disabled = false;
-  btn.textContent = 'Test Telegram connection';
-});
 
 
 renderButtons();
