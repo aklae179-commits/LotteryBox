@@ -91,6 +91,7 @@ footer{text-align:center;color:#849087;font-size:12px;padding:28px}
   <label>Ticket photo / ဓာတ်ပုံ</label>
   <input id="ticketPhoto" type="file" accept="image/jpeg,image/png,image/webp">
   <button class="primary full" id="addBtn">Add ticket / ထည့်ရန်</button>
+  <button class="full" id="testTelegramBtn">Test Telegram connection</button>
   <p class="small">Market and currency are selected above. Only authorized admins can manage inventory.</p>
  </section>
 </main>
@@ -393,7 +394,29 @@ $('photosBtn').addEventListener('click',()=>{view='photos';renderButtons();rende
 $('language').addEventListener('change',()=>{renderButtons();renderTickets()});
 $('loginBtn').addEventListener('click',login);
 $('logoutBtn').addEventListener('click',logout);
-$('addBtn').addEventListener('click',addTicket);
+$('addBtn').addEventListener('click',
+$('testTelegramBtn').addEventListener('click', async () => {
+  const btn = $('testTelegramBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+
+  try {
+    const { data, error } = await db.functions.invoke(
+      'lottery-inquiry',
+      { body: {} }
+    );
+
+    if (error) throw error;
+
+    message('Telegram test notification sent successfully!');
+  } catch (error) {
+    message('Telegram test failed: ' + error.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Test Telegram connection';
+});
+
 
 renderButtons();
 checkSession();
