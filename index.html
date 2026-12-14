@@ -394,8 +394,10 @@ $('photosBtn').addEventListener('click',()=>{view='photos';renderButtons();rende
 $('language').addEventListener('change',()=>{renderButtons();renderTickets()});
 $('loginBtn').addEventListener('click',login);
 $('logoutBtn').addEventListener('click',logout);
-$('addBtn').addEventListener('click',
 
+$('loginBtn').addEventListener('click', login);
+$('logoutBtn').addEventListener('click', logout);
+$('addBtn').addEventListener('click', addTicket);
 
 renderButtons();
 checkSession();
